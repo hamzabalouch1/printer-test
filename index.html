@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Printer Test · Asli Hisaab</title>
+<style>
+:root{--em:#0a7d3b;--red:#c4122f;--ink:#14201a;--mut:#5d6b63;--line:#d6ddd8;--bg:#f3f6f4}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:460px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:12px}
+h1{margin:4px 0 0;font-size:22px}
+.sub{margin:0;color:var(--mut);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.steps{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;padding:10px;border-radius:8px;font:inherit;font-weight:700;font-size:15px;color:var(--ink)}
+.seg button.on{background:var(--ink);color:#fff}
+.go{border:0;border-radius:12px;padding:15px 12px;font:inherit;font-size:17px;font-weight:800;background:var(--em);color:#fff;width:100%}
+.go.o{background:#fff;color:var(--em);border:2px solid var(--em)}
+.go:disabled{opacity:.5}
+.lab{font-size:13px;font-weight:700;color:var(--mut);margin-bottom:-4px}
+.hint{font-size:13px;color:var(--mut);margin:-4px 0 0}
+#status{font-size:15px;font-weight:700;padding:12px;border-radius:10px;background:var(--bg);min-height:46px}
+#status.ok{background:#d9f5e6;color:var(--em)}
+#status.bad{background:#fde3e7;color:var(--red)}
+#preview{width:100%;max-width:300px;margin:0 auto;display:block;border:1px solid var(--line);background:#fff}
+details{font-size:13px;color:var(--mut)}
+#log{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:11px;max-height:160px;overflow:auto}
+</style></head>
+<body><main>
+<h1>Printer Test</h1>
+<p class="sub">Asli Hisaab · check a printer at the shop before you buy it</p>
+
+<div class="card">
+<ol class="steps">
+<li>Turn the printer ON and put paper in it.</li>
+<li>Turn on Bluetooth on this phone. Open this page in <b>Chrome</b>.</li>
+<li>Tap <b>1 · Print with Bluetooth</b> and pick the printer from the list.</li>
+<li>If it does not work, try <b>2 · Print with RawBT</b>.</li>
+<li>If the receipt comes out clear, this printer is OK to buy.</li>
+</ol>
+</div>
+
+<div class="card">
+<div class="lab">Paper size</div>
+<div class="seg" id="paper"><button data-p="58" class="on">58 mm (small)</button><button data-p="80">80 mm (big)</button></div>
+<button class="go" id="bt">1 · Print with Bluetooth</button>
+<p class="hint" id="btname">No printer connected yet.</p>
+<button class="go o" id="rawbt">2 · Print with RawBT</button>
+<p class="hint">For printers that do not show in the Bluetooth list. Needs the free <b>RawBT</b> app from Play Store, with the printer set up in it.</p>
+<button class="go o" id="share">3 · Send receipt picture to a printer app</button>
+<div id="status">Ready.</div>
+</div>
+
+<div class="card">
+<div class="lab">This is what will print</div>
+<canvas id="preview"></canvas>
+</div>
+
+<details><summary>Details (for Hamza)</summary><div id="log"></div></details>
+</main>
+<script>
+const LOGO=`<svg viewBox="0 0 200 90" style="width:56%;margin:0 auto 2px;display:block" role="img" aria-label="I.S Dollar Shop logo"><circle cx="40" cy="45" r="34.4" fill="none" stroke="#000" stroke-width="5.2"/><text x="40" y="58.6" text-anchor="middle" font-family="Poppins" font-weight="900" font-size="32" fill="#000">I.S</text><text x="88" y="44" font-family="Poppins" font-weight="900" font-size="27" fill="#000">DOLLAR</text><text x="89" y="73" font-family="Poppins" font-weight="800" font-size="21" fill="#000" letter-spacing="3">SHOP</text></svg>`;
+const QR=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 27" width="270" height="270" shape-rendering="crispEdges"><rect width="27" height="27" fill="#fff"/><path fill="none" stroke="#000" d="M1 1.5h7m1 0h1m1 0h1m1 0h2m2 0h1m1 0h7m-25 1h1m5 0h1m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m5 0h1m-25 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m2 0h1m2 0h3m3 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m1 0h2m2 0h1m5 0h1m1 0h3m1 0h1m-25 1h1m5 0h1m4 0h4m1 0h1m1 0h1m5 0h1m-25 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-16 1h3m1 0h1m1 0h1m-16 1h1m2 0h6m3 0h1m2 0h1m1 0h1m2 0h1m1 0h3m-24 1h1m6 0h5m2 0h2m2 0h5m-24 1h1m2 0h1m1 0h2m1 0h1m1 0h2m1 0h1m1 0h5m1 0h1m2 0h1m-25 1h1m2 0h1m1 0h1m5 0h1m2 0h1m1 0h1m1 0h2m1 0h4m-23 1h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h2m5 0h1m-25 1h2m3 0h1m1 0h4m1 0h2m1 0h1m4 0h1m2 0h1m-24 1h4m2 0h1m2 0h2m1 0h2m1 0h1m1 0h1m2 0h5m-25 1h1m1 0h1m4 0h1m4 0h1m1 0h2m3 0h1m1 0h2m1 0h1m-25 1h1m1 0h1m1 0h1m1 0h2m3 0h1m1 0h2m1 0h5m1 0h2m-16 1h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m-24 1h7m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-25 1h1m5 0h1m1 0h3m1 0h3m1 0h1m3 0h1m-21 1h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h6m-21 1h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h4m4 0h2m-25 1h1m1 0h3m1 0h1m2 0h4m4 0h1m2 0h5m-25 1h1m5 0h1m2 0h4m6 0h2m1 0h3m-25 1h7m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m2 0h1m2 0h1"/></svg>`;
+const WIDTH={58:384,80:576};
+const SVC=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000ae00-0000-1000-8000-00805f9b34fb','0000ff80-0000-1000-8000-00805f9b34fb','0000ffb0-0000-1000-8000-00805f9b34fb'];
+let paper=58, dev=null, chr=null, chunk=180, busy=false;
+const $=id=>document.getElementById(id);
+const log=m=>{$('log').textContent+=new Date().toLocaleTimeString()+'  '+m+'\n'};
+const say=(m,k)=>{const s=$('status');s.textContent=m;s.className=k||'';log(m)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function img(svg){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+
+async function makeReceipt(){
+  const w=WIDTH[paper], k=w/384, pad=Math.round(8*k);
+  const c=document.createElement('canvas'); c.width=w; c.height=Math.round(1600*k);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.fillStyle='#000'; x.strokeStyle='#000';
+  let y=Math.round(6*k);
+  const F=(s,b)=>{x.font=(b?'bold ':'')+Math.round(s*k)+'px Arial, Helvetica, sans-serif'};
+  const center=(t,s,b)=>{F(s,b);x.textAlign='center';y+=Math.round((s+5)*k);x.fillText(t,w/2,y)};
+  const lr=(l,r,s,b)=>{F(s,b);y+=Math.round((s+7)*k);x.textAlign='left';x.fillText(l,pad,y);x.textAlign='right';x.fillText(r,w-pad,y)};
+  const hr=()=>{y+=Math.round(9*k);x.setLineDash([5*k,4*k]);x.lineWidth=2*k;x.beginPath();x.moveTo(pad,y);x.lineTo(w-pad,y);x.stroke();x.setLineDash([]);y+=Math.round(2*k)};
+  // test strip
+  x.fillRect(pad,y,w-2*pad,Math.round(28*k)); x.fillStyle='#fff'; F(17,true); x.textAlign='center'; x.fillText('TEST PRINT · NOT A REAL BILL',w/2,y+Math.round(20*k)); x.fillStyle='#000'; y+=Math.round(34*k);
+  const logo=await img(LOGO.replace(/Poppins/g,'Arial').replace('>DOLLAR<',' textLength="104" lengthAdjust="spacingAndGlyphs">DOLLAR<').replace('>SHOP<',' textLength="72" lengthAdjust="spacingAndGlyphs">SHOP<').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" ').replace(/style="[^"]*"/,''));
+  const lw=Math.round(w*.62), lh=Math.round(lw*90/200); x.drawImage(logo,(w-lw)/2,y,lw,lh); y+=lh;
+  center('Shop 03, Fantasy Plaza, Block H',17); center('Near Jamia Mosque, Dream Gardens Lahore',17);
+  hr();
+  const d=new Date(), mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  let h=d.getHours(), ap=h<12?'AM':'PM'; h=h%12||12;
+  lr('Bill No.','IS-A-000123',18,true); lr('Date',`${d.getDate()} ${mon} ${d.getFullYear()} · ${h}:${String(d.getMinutes()).padStart(2,'0')} ${ap}`,18);
+  hr();
+  lr('Kitchen 2 × 299','598',20); lr('Toys 1 × 499','499',20);
+  hr();
+  lr('Total','Rs 1,097',27,true); lr('Cash 1,500','Change 403',18);
+  hr();
+  center('Thank you! Visit again',20,true); y+=Math.round(12*k);
+  const bx=pad, bw=w-2*pad, by=y, bh=Math.round(160*k);
+  x.fillRect(bx,by,bw,Math.round(30*k)); x.fillStyle='#fff'; F(18,true); x.textAlign='center'; x.fillText('For queries & complaints',w/2,by+Math.round(21*k)); x.fillStyle='#000';
+  const qr=await img(QR); x.imageSmoothingEnabled=false; const qs=Math.round(116*k); x.drawImage(qr,bx+Math.round(8*k),by+Math.round(36*k),qs,qs);
+  const tx=bx+qs+Math.round(16*k); x.textAlign='left';
+  F(16); x.fillText('Please contact us directly',tx,by+Math.round(68*k));
+  F(23,true); x.fillText('0307-7024090',tx,by+Math.round(100*k));
+  F(16); x.fillText('Call, or scan for WhatsApp',tx,by+Math.round(128*k));
+  x.lineWidth=3*k; x.strokeRect(bx+1.5*k,by+1.5*k,bw-3*k,bh-3*k); y=by+bh;
+  center('Powered by Asli Hisaab',14); y+=Math.round(14*k);
+  const out=document.createElement('canvas'); out.width=w; out.height=y;
+  out.getContext('2d').drawImage(c,0,0); return out;
+}
+
+function escpos(cv){
+  const w=cv.width, h=cv.height, bw=w/8, px=cv.getContext('2d').getImageData(0,0,w,h).data, out=[0x1b,0x40];
+  for(let y0=0;y0<h;y0+=128){
+    const rows=Math.min(128,h-y0); out.push(0x1d,0x76,0x30,0,bw&255,bw>>8,rows&255,rows>>8);
+    for(let y=y0;y<y0+rows;y++) for(let b=0;b<bw;b++){let v=0;for(let i=0;i<8;i++){const p=(y*w+b*8+i)*4;if(px[p]*.3+px[p+1]*.59+px[p+2]*.11<150)v|=0x80>>i}out.push(v)}
+  }
+  out.push(0x1b,0x64,5); return new Uint8Array(out);
+}
+
+async function preview(){const cv=await makeReceipt();const p=$('preview');p.width=cv.width;p.height=cv.height;p.getContext('2d').drawImage(cv,0,0);return cv}
+
+async function btConnect(){
+  dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVC});
+  dev.addEventListener('gattserverdisconnected',()=>{chr=null;$('btname').textContent='Printer disconnected. Tap the button again.';log('disconnected')});
+  say('Connecting to '+(dev.name||'printer')+'…');
+  const g=await dev.gatt.connect(); chr=null;
+  for(const s of await g.getPrimaryServices()){
+    let cs=[]; try{cs=await s.getCharacteristics()}catch(e){continue}
+    for(const c of cs){log('svc '+s.uuid+' chr '+c.uuid+' w='+c.properties.write+' wnr='+c.properties.writeWithoutResponse); if(!chr&&(c.properties.writeWithoutResponse||c.properties.write)) chr=c}
+  }
+  if(!chr) throw new Error('NOWRITE');
+  $('btname').textContent='Connected: '+(dev.name||'printer');
+}
+async function btSend(bytes){
+  const nr=chr.properties.writeWithoutResponse;
+  for(let i=0;i<bytes.length;){
+    const part=bytes.slice(i,i+chunk);
+    try{ nr?await chr.writeValueWithoutResponse(part):await chr.writeValueWithResponse(part) }
+    catch(e){ if(chunk>20){chunk=20;log('smaller pieces');continue} throw e }
+    i+=part.length; if(nr) await sleep(chunk>20?18:6);
+    if(i%4000<chunk) say('Printing… '+Math.round(i*100/bytes.length)+'%');
+  }
+}
+$('bt').onclick=async()=>{
+  if(busy)return; busy=true;
+  try{
+    if(!navigator.bluetooth){say('This browser cannot use Bluetooth. Open this page in Chrome on an Android phone, or try button 2 (RawBT).','bad');return}
+    if(!chr||!dev.gatt.connected) await btConnect();
+    const bytes=escpos(await preview()); say('Printing… 0%'); await btSend(bytes);
+    say('Sent to the printer ✓ Is the receipt clear? If yes, this printer works.','ok');
+  }catch(e){
+    log('error: '+e.name+' '+e.message);
+    if(e.name==='NotFoundError') say('No printer chosen. Tap again and pick the printer from the list. If it is not in the list, try button 2 (RawBT).','bad');
+    else if(e.message==='NOWRITE') say('This printer connected but does not accept printing this way. Try button 2 (RawBT).','bad');
+    else say('Could not print: '+e.message+'. Check the printer is ON, then try again, or try button 2 (RawBT).','bad');
+  }finally{busy=false}
+};
+$('rawbt').onclick=async()=>{
+  try{
+    const bytes=escpos(await preview()); let b='';
+    for(let i=0;i<bytes.length;i+=8192) b+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    say('Opening RawBT… If nothing happens, install RawBT from Play Store first.');
+    location.href='intent:base64,'+btoa(b)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  }catch(e){say('Could not open RawBT: '+e.message,'bad')}
+};
+$('share').onclick=async()=>{
+  try{
+    const cv=await preview(); const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const f=new File([blob],'test-receipt.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});say('Picture sent. Pick RawBT or the printer\'s own app.','ok')}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='test-receipt.png';a.click();say('Picture saved to Downloads. Open it in the printer\'s app.','ok')}
+  }catch(e){if(e.name!=='AbortError')say('Could not share: '+e.message,'bad')}
+};
+$('paper').onclick=e=>{const b=e.target.closest('button');if(!b)return;paper=+b.dataset.p;[...$('paper').children].forEach(x=>x.classList.toggle('on',x===b));preview()};
+preview();
+</script>
+</body></html>
